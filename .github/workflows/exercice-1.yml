@@ -1,0 +1,45 @@
+name: CI Exercice 1
+
+on:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+  test-unit:
+    needs: build
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+
+      matrix:
+        node: [20, 22]
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: build
+          path: dist/
+      - run: npm run test:unit
+
+  deploy:
+    needs: test-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: dist/
