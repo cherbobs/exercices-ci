@@ -17,29 +17,22 @@ jobs:
           node-version: 20
           cache: "npm"
 
-  test-unit:
-    needs: build
-    strategy:
-      fail-fast: false
-      max-parallel: 2
+      - name: Installer les dépendances
+        run: npm ci
 
-      matrix:
-        node: [20, 22]
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: build
-          path: dist/
-      - run: npm run test:unit
-
-  deploy:
-    needs: test-unit
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: build
-          path: dist/
+      - name: Lancer les tests
+        run: npm test
+      - name: Résumé de l'exécution
+        if: always()
+        run: |
+          echo "## Résumé du workflow" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Information | Valeur |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Statut du job | ${{ job.status }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Dépôt | ${{ github.repository }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Branche | ${{ github.ref_name }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Commit | ${{ github.sha }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Auteur | ${{ github.actor }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Événement | ${{ github.event_name }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Exécution n° | ${{ github.run_number }} |" >> "$GITHUB_STEP_SUMMARY"
