@@ -1,0 +1,59 @@
+name: CI Exercice 2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lancer le build
+        run: npm run build
+
+      - name: Vérifier le build
+        run: |
+          if [ ! -f dist/index.js ]; then
+            echo "::error file=scripts/build.js::Le build n'a pas produit dist/index.js"
+            exit 1
+          fi
+          echo "dist/index.js trouvé"
+
+      - name: Sauvegarder dist/ en artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: dist/
+
+      - name: Résumé du build
+        if: always()
+        run: |
+          echo "## Résumé du build" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Information | Valeur |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Statut | ${{ job.status }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Branche | ${{ github.ref_name }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Commit | ${{ github.sha }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Lancé par | ${{ github.actor }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Exécution n° | ${{ github.run_number }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Date | $(date -u '+%Y-%m-%d %H:%M:%S UTC') |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Node.js | $(node -v) |" >> "$GITHUB_STEP_SUMMARY"
+          if [ -d dist ]; then
+            echo "| Taille de dist/ | $(du -sh dist | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Fichiers produits" >> "$GITHUB_STEP_SUMMARY"
+            find dist -type f | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+          fi
